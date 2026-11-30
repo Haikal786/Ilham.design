@@ -1,0 +1,85 @@
+/* ==========================================================================
+   motion.css — load after styles.css
+   Tokens from the motion guide. Compositor-friendly properties only
+   (transform, opacity, outline-color). Everything collapses under
+   prefers-reduced-motion. Hidden start states only under .js-motion.
+   ========================================================================== */
+:root {
+  --dur-1: 100ms;  /* press */
+  --dur-2: 160ms;  /* hover, selection, tab switch, exits */
+  --dur-3: 240ms;  /* dialogs, drawer, tip */
+  --dur-4: 400ms;  /* page transition, reveals */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ease-move: cubic-bezier(.65, 0, .35, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: .01ms; --dur-2: .01ms; --dur-3: .01ms; --dur-4: .01ms; }
+  html { scroll-behavior: auto; }
+}
+
+/* Press + hover feedback */
+.btn, .tool, .layer, .thread, .chip span, .segmented button, .mtabs button, .frame__label {
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out),
+              color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.btn:active, .tool:active, .layer:active { transform: translateY(1px); }
+.frame__label:hover strong { color: var(--accent); }
+
+/* Selection: outline, handles and size tag fade together */
+.frame__body { transition: outline-color var(--dur-2) var(--ease-out); }
+.frame__body::before, .frame__body::after { transition: opacity var(--dur-2) var(--ease-out); }
+
+/* Inspector content cross-fades when the selection changes */
+.fade-in { animation: fade-in var(--dur-2) var(--ease-out); }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Comment pins pop in when comment mode turns on */
+.mode-comments .pin { animation: pin-in var(--dur-3) var(--ease-out) both; }
+@keyframes pin-in { from { opacity: 0; transform: scale(.6) translateY(6px); } }
+
+/* Tablet drawer */
+@media (max-width: 1099px) {
+  .inspector { transition: transform var(--dur-3) var(--ease-out), visibility 0s linear var(--dur-3); }
+  .inspector.is-open { transition: transform var(--dur-3) var(--ease-out), visibility 0s; }
+}
+
+/* Welcome tip */
+.tip:not([hidden]) { animation: tip-in var(--dur-3) var(--ease-out) both; animation-delay: 300ms; }
+@keyframes tip-in { from { opacity: 0; transform: translateX(-8px); } }
+
+/* Dialogs: native <dialog> with @starting-style */
+dialog.modal {
+  opacity: 0; transform: scale(.96);
+  transition: opacity var(--dur-2) var(--ease-in), transform var(--dur-2) var(--ease-in),
+              overlay var(--dur-2) allow-discrete, display var(--dur-2) allow-discrete;
+}
+dialog.modal[open] { opacity: 1; transform: none; transition-duration: var(--dur-3); transition-timing-function: var(--ease-out); }
+@starting-style { dialog.modal[open] { opacity: 0; transform: scale(.96); } }
+dialog.modal::backdrop { background: rgba(22,22,22,0); transition: background-color var(--dur-3) var(--ease-out), overlay var(--dur-3) allow-discrete, display var(--dur-3) allow-discrete; }
+dialog.modal[open]::backdrop { background: rgba(22,22,22,.55); }
+@starting-style { dialog.modal[open]::backdrop { background: rgba(22,22,22,0); } }
+@media (max-width: 759px) {
+  dialog.modal { transform: translateY(24px); }
+  dialog.modal[open] { transform: none; }
+  @starting-style { dialog.modal[open] { transform: translateY(24px); } }
+}
+.field__error, .form-error { animation: fade-in var(--dur-3) var(--ease-out); }
+
+/* Toast */
+.toast:not([hidden]) { animation: fade-in var(--dur-3) var(--ease-out); }
+
+/* Present mode: sections rise in once as you scroll (JS adds .js-motion) */
+.js-motion.mode-present [data-reveal] { opacity: 0; transform: translateY(16px); transition: opacity var(--dur-4) var(--ease-out), transform var(--dur-4) var(--ease-out); }
+.js-motion.mode-present [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* Mode switch + page navigation: View Transitions where supported */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-3); }
+.case-shot { view-transition-name: case-shot; }
+::view-transition-group(case-shot) { animation-duration: var(--dur-4); animation-timing-function: var(--ease-move); }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .mode-comments .pin, .tip:not([hidden]) { animation: none; }
+}
